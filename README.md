@@ -73,15 +73,21 @@ Combine both flags to preview a limit. For example,
 `RCUP_PRUNE_DEPTH=5 RCUP_PRUNE_DRY_RUN=1 rcup` reaches
 `~/.config/nvim/lua/plugins/example.lua` but skips deeper links.
 
+## Shared agent instructions
+
+Edit `codex/AGENTS.md` to update both Codex and Claude. The relative symlink
+`claude/CLAUDE.md` points to that file. Keep private content out of the repo.
+
 ## Per-machine settings
 
-These files are loaded if they exist and are never committed:
+These optional files live in your home directory. The default Git identity
+uses a GitHub noreply address. Keep credentials out of the repo.
 
 | File | Loaded by | Use for |
 |---|---|---|
 | `~/.zshrc.local` | `zshrc`, last | Machine-only PATH, env vars, completions |
 | `~/.aliases.local` | `aliases`, last | Machine-only aliases |
-| `~/.gitconfig.local` | `gitconfig`, last | e.g. a work `user.email` |
+| `~/.gitconfig.local` | `gitconfig`, last | Git author name and email |
 | `~/.psqlrc.local` | `psqlrc` | Local psql settings |
 
 ## Updating

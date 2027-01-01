@@ -20,4 +20,6 @@ rcup() {
 
 # Machine-specific config, not tracked in the repo. Keep this last so it can
 # override anything above.
-[ -f ~/.zshrc.local ] && source ~/.zshrc.local
+if [ -f ~/.zshrc.local ]; then
+  source ~/.zshrc.local
+fi

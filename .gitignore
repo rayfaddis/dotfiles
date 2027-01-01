@@ -1,1 +1,26 @@
 !bin
+
+# Machine-specific configuration
+*.local
+.env
+.env.*
+!.env.example
+
+# Credentials
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+
+# Codex
+/codex/auth.json
+/codex/history.jsonl
+/codex/sessions/
+/codex/*.sqlite*
+
+# Claude
+/claude/.credentials.json
+/claude/settings.local.json
+/claude/history.jsonl
+/claude/projects/
