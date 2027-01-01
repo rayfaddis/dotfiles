@@ -67,11 +67,13 @@ ui_detail() { printf '%s' "$*" >"$UI_DETAIL"; }
 ui_verbose() { [ "${RCUP_VERBOSE:-1}" != 0 ]; }
 
 ui_flags() {
-  printf '  %sOptions%s  %sRCUP_VERBOSE=0 rcup%s  list only what changed\n' "$c_bold" "$c_reset" "$c_cyan" "$c_reset"
-  printf '           %sRCUP_RAW=1 rcup%s      stream raw command output\n' "$c_cyan" "$c_reset"
-  printf '           %sNO_COLOR=1 rcup%s      plain text, no spinner\n' "$c_cyan" "$c_reset"
-  printf '           %sRCUP_RELOAD=0 rcup%s   don'"'"'t restart the shell afterward\n' "$c_cyan" "$c_reset"
-  printf '           %srcup -K%s              skip these hooks, just link\n' "$c_cyan" "$c_reset"
+  printf '  %sOptions%s  %sRCUP_VERBOSE=0 rcup%s        list only what changed\n' "$c_bold" "$c_reset" "$c_cyan" "$c_reset"
+  printf '           %sRCUP_RAW=1 rcup%s            stream raw command output\n' "$c_cyan" "$c_reset"
+  printf '           %sNO_COLOR=1 rcup%s            plain text, no spinner\n' "$c_cyan" "$c_reset"
+  printf '           %sRCUP_RELOAD=0 rcup%s         don'"'"'t restart the shell afterward\n' "$c_cyan" "$c_reset"
+  printf '           %sRCUP_PRUNE_DEPTH=4 rcup%s    limit depth from home (0 disables pruning)\n' "$c_cyan" "$c_reset"
+  printf '           %sRCUP_PRUNE_DRY_RUN=1 rcup%s  preview link pruning only\n' "$c_cyan" "$c_reset"
+  printf '           %srcup -K%s                    skip these hooks, just link\n' "$c_cyan" "$c_reset"
 }
 
 ui_item() { printf '%s|%s\n' "$1" "$2" >>"$UI_ITEMS"; }
@@ -221,7 +223,7 @@ ui_repo_status() {
 # nothing. The rcup wrapper always exports RCUP_RELOAD=1, so defaults are skipped.
 ui_active_flags() {
   local name default set=()
-  for name in RCUP_VERBOSE:1 RCUP_RAW:0 RCUP_RELOAD:1 RCUP_BREWFILE: NO_COLOR:; do
+  for name in RCUP_VERBOSE:1 RCUP_RAW:0 RCUP_RELOAD:1 RCUP_PRUNE_DEPTH: RCUP_PRUNE_DRY_RUN:0 RCUP_BREWFILE: NO_COLOR:; do
     default=${name#*:} name=${name%%:*}
     [ -n "${!name+x}" ] && [ "${!name}" != "$default" ] && set+=("$name=${!name}")
   done

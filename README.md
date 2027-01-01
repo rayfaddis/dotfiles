@@ -59,8 +59,19 @@ need `reload`.
 | `RCUP_VERBOSE=0 rcup` | List only what changed, not every package |
 | `RCUP_RAW=1 rcup` | Stream raw command output (use if a step prompts for input) |
 | `RCUP_RELOAD=0 rcup` | Don't restart the shell afterward |
+| `RCUP_PRUNE_DEPTH=4 rcup` | Limit pruning to four levels from home. Use `0` to disable pruning or `1` for home only. |
+| `RCUP_PRUNE_DRY_RUN=1 rcup` | List stale links without removing links or empty directories. Other steps run normally. |
 | `NO_COLOR=1 rcup` | Plain text, no spinner |
 | `rcup -K` | Skip the hooks; just link |
+
+By default, pruning checks links directly in `~` and searches without a depth
+limit inside top-level directories listed in `lsrc` destinations, such as
+`~/.config` and `~/.bin`. It considers symlinks pointing into `~/dotfiles/`
+whose paths are absent from `lsrc`, including manually created links.
+
+Combine both flags to preview a limit. For example,
+`RCUP_PRUNE_DEPTH=5 RCUP_PRUNE_DRY_RUN=1 rcup` reaches
+`~/.config/nvim/lua/plugins/example.lua` but skips deeper links.
 
 ## Per-machine settings
 

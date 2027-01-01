@@ -25,28 +25,78 @@ ui_step "Dotfiles links checked" check_links
 # rcup never removes links it stops managing, such as files later added to
 # EXCLUDES or deleted from the repo. Remove them and any folders left empty.
 ################################################################################
+# Search HOME itself, then recurse only into top-level directories represented
+# in lsrc. Scanning all of .config catches even a removed application's links.
+dotfile_links() {
+  local root dest relative
+  local -a roots=() limit=()
+  find "$HOME" -maxdepth 1 -type l -lname "$HOME/dotfiles/*" -print0 || return 1
+  [ "$2" = 1 ] && return 0
+  # Each recursive find starts one level below HOME.
+  [ -n "$2" ] && limit=(-maxdepth "$(($2 - 1))")
+
+  while IFS= read -r root; do
+    [ -d "$root" ] && [ ! -L "$root" ] && roots+=("$root")
+  done < <(
+    while IFS= read -r dest; do
+      [[ "$dest" == "$HOME"/*/* ]] || continue
+      relative=${dest#"$HOME"/}
+      root=${relative%%/*}
+      [[ -n "$root" && "$root" != . && "$root" != .. ]] || continue
+      printf '%s/%s\n' "$HOME" "$root"
+    done <<<"$1" | sort -u
+  )
+
+  [ "${#roots[@]}" -gt 0 ] || return 0
+  find "${roots[@]}" "${limit[@]}" \
+    \( -name Library -o -name .Trash -o -name node_modules -o -name .git \) -prune \
+    -o -type l -lname "$HOME/dotfiles/*" -print0
+}
+
 prune_links() {
-  local managed link dir removed=0
-  managed=$(lsrc | cut -d: -f1)
-  while read -r link; do
+  local listing managed link dir count=0
+  local depth=${RCUP_PRUNE_DEPTH:-} dry_run=${RCUP_PRUNE_DRY_RUN:-0}
+  if [[ -n "$depth" && ! "$depth" =~ ^[1-9][0-9]*$ ]] || [ "${#depth}" -gt 9 ]; then
+    ui_detail "invalid RCUP_PRUNE_DEPTH"
+    return 1
+  fi
+  if [[ "$dry_run" != 0 && "$dry_run" != 1 ]]; then
+    ui_detail "RCUP_PRUNE_DRY_RUN must be 0 or 1"
+    return 1
+  fi
+  listing=$(lsrc) && [ -n "$listing" ] || return 1
+  managed=$(cut -d: -f1 <<<"$listing")
+  # An empty record signals a failed scan so the UI won't report success.
+  while IFS= read -r -d '' link; do
+    [ -n "$link" ] || { ui_detail "scan incomplete"; return 1; }
     grep -qxF "$link" <<<"$managed" && continue
+    count=$((count + 1))
+    if [ "$dry_run" = 1 ]; then
+      ui_item hint "would remove ${link/#$HOME/~}"
+      continue
+    fi
     rm "$link" || return 1
     ui_item del "${link/#$HOME/~}"
-    removed=$((removed + 1))
     dir=$(dirname "$link")
     while [ "$dir" != "$HOME" ] && rmdir "$dir" 2>/dev/null; do
       dir=$(dirname "$dir")
     done
-  done < <(find "$HOME" -maxdepth 4 \
-    \( -name Library -o -name .Trash -o -name node_modules -o -name .git \) -prune \
-    -o -type l -lname "$HOME/dotfiles/*" -print 2>/dev/null)
-  if [ "$removed" -gt 0 ]; then
-    ui_detail "$removed removed"
+  done < <(dotfile_links "$managed" "$depth" || printf '\0')
+  if [ "$dry_run" = 1 ]; then
+    ui_detail "$count would be removed"
+  elif [ "$count" -gt 0 ]; then
+    ui_detail "$count removed"
   else
     ui_detail "none stale"
   fi
 }
-ui_step "Dotfiles links pruned" prune_links
+if [ "${RCUP_PRUNE_DEPTH:-}" = 0 ]; then
+  ui_skip "Dotfiles links pruned" "disabled"
+elif [ "${RCUP_PRUNE_DRY_RUN:-0}" = 1 ]; then
+  ui_step "Dotfiles prune preview" prune_links
+else
+  ui_step "Dotfiles links pruned" prune_links
+fi
 
 ################################################################################
 # psqlrc sources ~/.psqlrc.local and errors if it is missing
